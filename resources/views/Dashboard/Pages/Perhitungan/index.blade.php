@@ -53,7 +53,7 @@
                                 <td>{{ $item->wilayah }}</td>
                                 <td>{{ round($item->aqi)  }}</td>
                                 <td>{{ $item->latitude }}</td>
-                                <td>{{ $item->logitude }}</td>
+                                <td>{{ $item->longitude }}</td>
                                 <td>{{ $item->keterangan }}</td>
                             </tr>
                             @endforeach

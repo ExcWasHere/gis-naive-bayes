@@ -15,7 +15,7 @@ class Perhitungan extends Model
         'wilayah',
         'aqi',
         'latitude',
-        'logitude',
+        'longitude',
         'keterangan',
     ];
 

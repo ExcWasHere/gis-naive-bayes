@@ -176,23 +176,58 @@
   <script src={{ asset('js/buttons.bootstrap5.js') }}></script>
 
   <script>
+    // Batas wilayah Pulau Kalimantan, Indonesia
+    const KALIMANTAN_BOUNDS = { minLat: -4.5, maxLat: 4.5, minLng: 108.3, maxLng: 119.5 };
+
+    function isInKalimantan(lat, lng) {
+        return lat >= KALIMANTAN_BOUNDS.minLat && lat <= KALIMANTAN_BOUNDS.maxLat &&
+            lng >= KALIMANTAN_BOUNDS.minLng && lng <= KALIMANTAN_BOUNDS.maxLng;
+    }
+
     // Fungsi untuk mendapatkan latitude dan longitude dari alamat menggunakan Nominatim API
     function getLatLngFromNominatim(address) {
-        // Lakukan pengiriman permintaan ke API Nominatim untuk mendapatkan informasi geografis
-        // Anda dapat menggunakan fetch atau library Axios untuk mengirim permintaan HTTP ke API
-        // Di sini saya menggunakan fetch untuk keperluan demonstrasi
-        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${address}`)
+        const latitudeInput = document.getElementById('latitude');
+        const longitudeInput = document.getElementById('longitude');
+
+        if (!latitudeInput || !longitudeInput) {
+            return;
+        }
+
+        if (!address.trim()) {
+            latitudeInput.value = '';
+            longitudeInput.value = '';
+            return;
+        }
+
+        const viewbox = `${KALIMANTAN_BOUNDS.minLng},${KALIMANTAN_BOUNDS.maxLat},${KALIMANTAN_BOUNDS.maxLng},${KALIMANTAN_BOUNDS.minLat}`;
+
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(address)}`)
             .then(response => response.json())
             .then(data => {
-                // Ambil nilai latitude dan longitude dari hasil pencarian
-                const latitude = data[0].lat;
-                const longitude = data[0].lon;
+                if (!Array.isArray(data) || data.length === 0) {
+                    latitudeInput.value = '';
+                    longitudeInput.value = '';
+                    return;
+                }
+
+                const latitude = parseFloat(data[0].lat);
+                const longitude = parseFloat(data[0].lon);
+
+                if (!isInKalimantan(latitude, longitude)) {
+                    latitudeInput.value = '';
+                    longitudeInput.value = '';
+                    return;
+                }
 
                 // Isi nilai latitude dan longitude pada input field yang sesuai
-                document.getElementById('latitude').value = latitude;
-                document.getElementById('longitude').value = longitude;
+                latitudeInput.value = latitude;
+                longitudeInput.value = longitude;
             })
-            .catch(error => console.error('Error:', error));
+            .catch(error => {
+                latitudeInput.value = '';
+                longitudeInput.value = '';
+                console.error('Error:', error);
+            });
     }
 
     // Fungsi untuk menangani perubahan pada input field wilayah
@@ -205,7 +240,10 @@
     }
 
     // Tambahkan event listener untuk menangani perubahan pada input field wilayah
-    document.getElementById('wilayah').addEventListener('keyup', handleAddressChange);
+    const wilayahInput = document.getElementById('wilayah');
+    if (wilayahInput) {
+        wilayahInput.addEventListener('keyup', handleAddressChange);
+    }
 </script>
 
 
