@@ -177,14 +177,24 @@
 
   <script>
     // Batas wilayah Pulau Kalimantan, Indonesia
-    const KALIMANTAN_BOUNDS = { minLat: -4.5, maxLat: 4.5, minLng: 108.3, maxLng: 119.5 };
+    const GEOCODE_BOUNDS = { minLat: -4.5, maxLat: 4.5, minLng: 108.3, maxLng: 119.5 };
 
     function isInKalimantan(lat, lng) {
-        return lat >= KALIMANTAN_BOUNDS.minLat && lat <= KALIMANTAN_BOUNDS.maxLat &&
-            lng >= KALIMANTAN_BOUNDS.minLng && lng <= KALIMANTAN_BOUNDS.maxLng;
+        return lat >= GEOCODE_BOUNDS.minLat && lat <= GEOCODE_BOUNDS.maxLat &&
+            lng >= GEOCODE_BOUNDS.minLng && lng <= GEOCODE_BOUNDS.maxLng;
     }
 
-    // Fungsi untuk mendapatkan latitude dan longitude dari alamat menggunakan Nominatim API
+    function setGeocodeStatus(message) {
+        const status = document.getElementById('geocode-status');
+        if (status) {
+            status.textContent = message || '';
+        }
+    }
+
+    let geocodeTimer = null;
+    let geocodeController = null;
+
+    // Fungsi untuk mendapatkan latitude dan longitude dari alamat menggunakan endpoint /geocode (Nominatim)
     function getLatLngFromNominatim(address) {
         const latitudeInput = document.getElementById('latitude');
         const longitudeInput = document.getElementById('longitude');
@@ -193,56 +203,80 @@
             return;
         }
 
-        if (!address.trim()) {
-            latitudeInput.value = '';
-            longitudeInput.value = '';
-            return;
+        if (geocodeController) {
+            geocodeController.abort();
         }
+        geocodeController = new AbortController();
 
-        const viewbox = `${KALIMANTAN_BOUNDS.minLng},${KALIMANTAN_BOUNDS.maxLat},${KALIMANTAN_BOUNDS.maxLng},${KALIMANTAN_BOUNDS.minLat}`;
+        setGeocodeStatus('Mencari koordinat...');
 
-        fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&viewbox=${viewbox}&bounded=1&q=${encodeURIComponent(address)}`)
-            .then(response => response.json())
-            .then(data => {
-                if (!Array.isArray(data) || data.length === 0) {
-                    latitudeInput.value = '';
-                    longitudeInput.value = '';
-                    return;
+        fetch(`/geocode?q=${encodeURIComponent(address)}`, {
+            headers: { Accept: 'application/json' },
+            signal: geocodeController.signal,
+        })
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(data.message || 'Kota tidak ditemukan di Kalimantan.');
                 }
-
-                const latitude = parseFloat(data[0].lat);
-                const longitude = parseFloat(data[0].lon);
+                return data;
+            })
+            .then(data => {
+                const latitude = parseFloat(data.latitude);
+                const longitude = parseFloat(data.longitude);
 
                 if (!isInKalimantan(latitude, longitude)) {
                     latitudeInput.value = '';
                     longitudeInput.value = '';
+                    setGeocodeStatus('Kota tidak ditemukan di Kalimantan.');
                     return;
                 }
 
                 // Isi nilai latitude dan longitude pada input field yang sesuai
                 latitudeInput.value = latitude;
                 longitudeInput.value = longitude;
+                setGeocodeStatus(`Koordinat ditemukan: ${data.name || address}`);
             })
             .catch(error => {
+                if (error.name === 'AbortError') {
+                    return;
+                }
                 latitudeInput.value = '';
                 longitudeInput.value = '';
-                console.error('Error:', error);
+                setGeocodeStatus(error.message || 'Gagal mengambil koordinat.');
             });
     }
 
     // Fungsi untuk menangani perubahan pada input field wilayah
     function handleAddressChange() {
-        // Dapatkan nilai wilayah yang dimasukkan pengguna
-        const address = document.getElementById('wilayah').value;
+        const latitudeInput = document.getElementById('latitude');
+        const longitudeInput = document.getElementById('longitude');
+        const address = document.getElementById('wilayah').value.trim();
 
-        // Panggil fungsi untuk mendapatkan latitude dan longitude berdasarkan alamat
-        getLatLngFromNominatim(address);
+        if (!latitudeInput || !longitudeInput) {
+            return;
+        }
+
+        latitudeInput.value = '';
+        longitudeInput.value = '';
+
+        clearTimeout(geocodeTimer);
+
+        if (address.length < 3) {
+            if (geocodeController) {
+                geocodeController.abort();
+            }
+            setGeocodeStatus('Ketik nama kota di Kalimantan (contoh: Balikpapan).');
+            return;
+        }
+
+        geocodeTimer = setTimeout(() => getLatLngFromNominatim(address), 400);
     }
 
     // Tambahkan event listener untuk menangani perubahan pada input field wilayah
     const wilayahInput = document.getElementById('wilayah');
     if (wilayahInput) {
-        wilayahInput.addEventListener('keyup', handleAddressChange);
+        wilayahInput.addEventListener('input', handleAddressChange);
     }
 </script>
 

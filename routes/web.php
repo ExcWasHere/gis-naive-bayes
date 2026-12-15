@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AktualController;
+use App\Http\Controllers\GeocodeController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\PerhitunganController;
@@ -33,6 +34,8 @@ Route::get('/data-aktual', [AktualController::class, 'index'])->middleware('auth
 Route::get('/import-aktual', [AktualController::class, 'indexImport']);
 
 Route::post('/tambah-aktual', [AktualController::class, 'store']);
+
+Route::get('/geocode', [GeocodeController::class, 'search'])->middleware('auth');
 Route::delete('/hapus-altual/{id}', [AktualController::class, 'destroy']);
 
 Route::post('/import-excel', [AktualController::class, 'excelImport']);

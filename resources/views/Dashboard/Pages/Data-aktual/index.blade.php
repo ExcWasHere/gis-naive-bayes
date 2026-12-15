@@ -47,6 +47,7 @@
                     <div class="form-group">
                         <label for="longitude">Longitude</label>
                         <input name="longitude" step="any" type="number" class="form-control" id="longitude" placeholder="Longitude" required readonly>
+                        <small id="geocode-status" class="form-text text-muted">Ketik nama kota di Kalimantan (contoh: Balikpapan).</small>
                     </div>
                     {{-- <input type="text" name="latitude" id="latitude">
                     <input type="text" name="longitude" id="longitude"> --}}
