@@ -1,4 +1,10 @@
-var map = L.map("map").setView([-0.030899, 113.884583], 7);
+const KALIMANTAN_BOUNDS = L.latLngBounds([[-4.5, 108.3], [4.5, 119.5]]);
+
+var map = L.map("map", {
+    maxBounds: KALIMANTAN_BOUNDS,
+    maxBoundsViscosity: 1.0,
+    minZoom: 5,
+}).setView([-0.5, 114], 6);
 
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
@@ -35,6 +41,10 @@ $.ajax({
             // Ambil latitude dan longitude dari data marker
             var latitude = markerData.latitude;
             var longitude = markerData.longitude;
+
+            if (!KALIMANTAN_BOUNDS.contains([latitude, longitude])) {
+                return;
+            }
 
             // Buat marker pada peta
             var marker = L.marker([latitude, longitude]).addTo(map);

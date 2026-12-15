@@ -40,6 +40,19 @@ class AktualController extends Controller
      */
     public function store(Request $request)
     {
+        $bounds = config('kalimantan.bounds');
+
+        $request->validate([
+            'wilayah' => 'required|string',
+            'tanggal' => 'required|date',
+            'min' => 'required|numeric',
+            'max' => 'required|numeric',
+            'median' => 'required|numeric',
+            'tipe' => 'required|string',
+            'latitude' => 'required|numeric|between:'.$bounds['min_lat'].','.$bounds['max_lat'],
+            'longitude' => 'required|numeric|between:'.$bounds['min_lng'].','.$bounds['max_lng'],
+        ]);
+
         Aktual::create([
             'wilayah' => $request->input('wilayah'),
             'tanggal' => $request->input('tanggal'),

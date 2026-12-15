@@ -30,7 +30,14 @@ class PerhitunganController extends Controller
 
 
     public function getMapData(){
-        $perhitungan = Perhitungan::all();
+        $bounds = config('kalimantan.bounds');
+
+        $perhitungan = Perhitungan::query()
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->whereBetween('latitude', [$bounds['min_lat'], $bounds['max_lat']])
+            ->whereBetween('longitude', [$bounds['min_lng'], $bounds['max_lng']])
+            ->get();
 
         // Inisialisasi array untuk menyimpan informasi marker
         $markers = [];
@@ -60,7 +67,7 @@ class PerhitunganController extends Controller
             // Tambahkan marker ke array
             $markers[] = [
                 'latitude' => $data->latitude,
-                'longitude' => $data->logitude,
+                'longitude' => $data->longitude,
                 'aqi' => $data->aqi,
                 'popupContent' => $popupContent,
             ];
@@ -88,7 +95,13 @@ class PerhitunganController extends Controller
 
         $tanggalAkhir = $request->input('akhir');
 
+        $bounds = config('kalimantan.bounds');
+
         $aktual = Aktual::whereBetween('tanggal', [$tanggalAwal, $tanggalAkhir])
+        ->whereNotNull('latitude')
+        ->whereNotNull('longitude')
+        ->whereBetween('latitude', [$bounds['min_lat'], $bounds['max_lat']])
+        ->whereBetween('longitude', [$bounds['min_lng'], $bounds['max_lng']])
         ->select('wilayah', DB::raw('AVG(median) as average_median'), 'latitude', 'longitude')
         ->groupBy('wilayah', 'latitude', 'longitude')
         ->get();
@@ -113,7 +126,7 @@ class PerhitunganController extends Controller
                 'wilayah' => $item->wilayah,
                 'aqi' => $item->average_median, // Menggunakan median sebagai nilai AQI
                 'latitude' => $item->latitude,
-                'logitude' => $item->longitude,
+                'longitude' => $item->longitude,
                 'keterangan' => $keterangan,
             ]);
         }

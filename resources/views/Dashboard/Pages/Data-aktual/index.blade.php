@@ -45,8 +45,8 @@
                         <input name="latitude" step="any" type="number" class="form-control" id="latitude" placeholder="Latitude" required readonly>
                     </div>
                     <div class="form-group">
-                        <label for="latitude">Latitude</label>
-                        <input  name="longitude" step="any" type="number" class="form-control" id="longitude" placeholder="Longtitude" required readonly>
+                        <label for="longitude">Longitude</label>
+                        <input name="longitude" step="any" type="number" class="form-control" id="longitude" placeholder="Longitude" required readonly>
                     </div>
                     {{-- <input type="text" name="latitude" id="latitude">
                     <input type="text" name="longitude" id="longitude"> --}}
