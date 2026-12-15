@@ -22,11 +22,13 @@ class DatabaseSeeder extends Seeder
         //     'email' => 'test@example.com',
         // ]);
 
-        User::create([
-            'name' => 'Admin',
-            'email' => 'Admin@admin.com',
-            'password' => Hash::make('adminPassword123'),
-        ]);
+        User::updateOrCreate(
+            ['email' => env('ADMIN_EMAIL', 'Admin@admin.com')],
+            [
+                'name' => 'Admin',
+                'password' => Hash::make(env('ADMIN_PASSWORD', 'adminPassword123')),
+            ]
+        );
 
     }
 }
