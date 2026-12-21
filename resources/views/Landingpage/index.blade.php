@@ -55,6 +55,45 @@
             </div>
         </section>
 
+        <section class="container mb-4">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="card-title mb-3">Filter Periode dan Wilayah</h5>
+                    @if ($error)
+                        <div class="alert alert-danger" role="alert">{{ $error }}</div>
+                    @endif
+                    <form method="GET" action="/" class="form-row align-items-end">
+                        <div class="form-group col-md-3">
+                            <label for="awal">Tanggal Awal</label>
+                            <input type="date" class="form-control" id="awal" name="awal" value="{{ $awal }}" required>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="akhir">Tanggal Akhir</label>
+                            <input type="date" class="form-control" id="akhir" name="akhir" value="{{ $akhir }}" required>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <label for="wilayah">Wilayah (opsional)</label>
+                            <select class="form-control" id="wilayah" name="wilayah">
+                                <option value="">Semua Wilayah</option>
+                                @foreach ($wilayahOptions as $option)
+                                    <option value="{{ $option }}" @selected($wilayah === $option)>{{ $option }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="form-group col-md-3">
+                            <button type="submit" class="btn btn-primary btn-block">Lihat Polusi</button>
+                        </div>
+                    </form>
+                    @if ($period)
+                        <p class="text-muted mb-0">
+                            Menampilkan periode <strong>{{ $period->tanggal_awal }}</strong> s/d <strong>{{ $period->tanggal_akhir }}</strong>
+                            @if ($wilayah) untuk wilayah <strong>{{ $wilayah }}</strong> @endif.
+                        </p>
+                    @endif
+                </div>
+            </div>
+        </section>
+
         <div id="map" class="container my-5"></div>
 
         <section class="content">
@@ -129,12 +168,18 @@
                                     AQI
                                   </th>
                                   <th>
+                                    Kelas Naive Bayes
+                                  </th>
+                                  <th>
                                     Keterangan
+                                  </th>
+                                  <th>
+                                    Probabilitas
                                   </th>
                                 </tr>
                               </thead>
                               <tbody>
-                                @foreach ($data as $item)
+                                @forelse ($data as $item)
                                 <tr>
                                   <td class="py-1">
                                     {{ $loop->iteration }}
@@ -146,10 +191,20 @@
                                     {{ round($item->aqi)  }}
                                   </td>
                                   <td>
+                                    {{ $item->nb_class ?? '-' }}
+                                  </td>
+                                  <td>
                                     {{ $item->keterangan }}
                                   </td>
+                                  <td>
+                                    {{ $item->nb_probability !== null ? number_format((float) $item->nb_probability, 2).'%' : '-' }}
+                                  </td>
                                 </tr>
-                                @endforeach
+                                @empty
+                                <tr>
+                                  <td colspan="6" class="text-center text-muted">Tidak ada data untuk filter yang dipilih.</td>
+                                </tr>
+                                @endforelse
                               </tbody>
                             </table>
                           </div>
@@ -169,6 +224,7 @@
     <script src={{ asset('js/jquery-3.7.1.js') }}></script>
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script>window.mapDataUrl = @json($mapUrl);</script>
     <script src={{ asset('js/main-map.js') }}></script>
 </body>
 </html>

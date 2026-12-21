@@ -40,12 +40,12 @@ Route::delete('/hapus-altual/{id}', [AktualController::class, 'destroy']);
 
 Route::post('/import-excel', [AktualController::class, 'excelImport']);
 
-Route::get('/perhitungan', [PerhitunganController::class, 'index']);
+Route::get('/perhitungan', [PerhitunganController::class, 'index'])->middleware('auth');
 
-Route::post('/perhitungan', [PerhitunganController::class, 'store']);
+Route::post('/perhitungan', [PerhitunganController::class, 'store'])->middleware('auth');
 
 Route::get('/getMap', [PerhitunganController::class, 'getMapData']);
 
-Route::delete('/hapus-perhitungan', [PerhitunganController::class, 'destroy']);
+Route::delete('/hapus-perhitungan', [PerhitunganController::class, 'destroy'])->middleware('auth');
 
 Route::get('/getPerhitungan', [PerhitunganController::class, 'getPerhitungan']);
