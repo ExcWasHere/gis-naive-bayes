@@ -154,8 +154,9 @@
                       <div class="card">
                         <div class="card-body">
                           <h4 class="card-title">Tabel Perankingan Wilayah</h4>
+                          <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 landing-pagination"></div>
                           <div class="table-responsive">
-                            <table class="table table-striped">
+                            <table id="landing-ranking-table" class="table table-striped">
                               <thead>
                                 <tr>
                                   <th>
@@ -208,6 +209,7 @@
                               </tbody>
                             </table>
                           </div>
+                          <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 landing-pagination"></div>
                         </div>
                       </div>
                     </div>
@@ -226,5 +228,80 @@
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
     <script>window.mapDataUrl = @json($mapUrl);</script>
     <script src={{ asset('js/main-map.js') }}></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        const table = document.getElementById('landing-ranking-table');
+        if (!table) return;
+
+        const rows = Array.from(table.querySelectorAll('tbody tr'));
+        const dataRows = rows.filter(function (row) {
+          return !row.querySelector('td[colspan]');
+        });
+        const emptyRow = rows.find(function (row) {
+          return row.querySelector('td[colspan]');
+        }) || null;
+        const perPage = 10;
+        const totalPages = Math.max(1, Math.ceil(dataRows.length / perPage));
+        let currentPage = 1;
+
+        function renderPagination() {
+          const start = (currentPage - 1) * perPage;
+          const end = Math.min(start + perPage, dataRows.length);
+
+          dataRows.forEach(function (row, index) {
+            row.style.display = index >= start && index < end ? '' : 'none';
+          });
+
+          if (emptyRow) {
+            emptyRow.style.display = dataRows.length === 0 ? '' : 'none';
+          }
+
+          document.querySelectorAll('.landing-pagination').forEach(function (container) {
+            container.innerHTML = '';
+
+            const info = document.createElement('small');
+            info.className = 'text-muted';
+            info.textContent = dataRows.length
+              ? 'Menampilkan ' + (start + 1) + '-' + end + ' dari ' + dataRows.length + ' wilayah'
+              : 'Tidak ada data';
+            container.appendChild(info);
+
+            if (totalPages <= 1) return;
+
+            const pagination = document.createElement('ul');
+            pagination.className = 'pagination pagination-sm mb-0';
+
+            function addPageItem(label, page, disabled, active) {
+              const li = document.createElement('li');
+              li.className = 'page-item' + (disabled ? ' disabled' : '') + (active ? ' active' : '');
+
+              const button = document.createElement('button');
+              button.type = 'button';
+              button.className = 'page-link';
+              button.textContent = label;
+              button.disabled = disabled;
+              button.addEventListener('click', function () {
+                if (disabled) return;
+                currentPage = page;
+                renderPagination();
+              });
+
+              li.appendChild(button);
+              pagination.appendChild(li);
+            }
+
+            addPageItem('«', currentPage - 1, currentPage === 1, false);
+            for (let page = 1; page <= totalPages; page++) {
+              addPageItem(String(page), page, false, page === currentPage);
+            }
+            addPageItem('»', currentPage + 1, currentPage === totalPages, false);
+
+            container.appendChild(pagination);
+          });
+        }
+
+        renderPagination();
+      });
+    </script>
 </body>
 </html>

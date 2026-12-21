@@ -26,7 +26,6 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-end mb-3">
                     <div>
                         <h4 class="card-title mb-1">Perhitungan Naive Bayes</h4>
-                        <p class="text-muted mb-0">Atribut yang dihitung: <strong>median</strong>. Data PM10 dan PM2.5 digabung.</p>
                     </div>
                     @if ($count > 0)
                     <form class="form-inline" method="POST" action="/hapus-perhitungan">
@@ -52,7 +51,6 @@
 
                 @if ($profile && $profile['total_data'] > 0)
                 <h5 class="card-title">Ringkasan Perhitungan Naive Bayes</h5>
-                <p class="text-muted">Total data median: <strong>{{ $profile['total_data'] }}</strong>. X setiap wilayah = rata-rata median wilayah pada rentang tanggal.</p>
                 <div class="table-responsive mb-4">
                     <table class="table table-sm table-bordered">
                         <thead>
@@ -79,11 +77,6 @@
                         </tbody>
                     </table>
                 </div>
-                <p class="text-muted small">
-                    Rumus: P(C) = jumlah data kelas / total data; &mu; dan &sigma; dihitung dari median tiap kelas (population standard deviation);
-                    P(x|C) = 1/(&sigma;&radic;(2&pi;)) &times; e<sup>-((x-&mu;)<sup>2</sup>/(2&sigma;<sup>2</sup>))</sup>;
-                    Posterior = (P(x|C) &times; P(C)) / &Sigma;(P(x|C) &times; P(C)).
-                </p>
                 @elseif ($count > 0)
                 <div class="alert alert-warning" role="alert">
                     Hasil perhitungan lama belum menyimpan detail Naive Bayes. Klik <strong>Hitung Naive Bayes</strong> untuk menghitung ulang.
@@ -120,27 +113,17 @@
                                 <td>{{ $item->longitude }}</td>
                                 <td>
                                     @if ($item->nb_detail)
-                                    <details>
-                                        <summary>Lihat</summary>
-                                        <table class="table table-sm table-bordered mt-2 mb-0">
-                                            <thead>
-                                                <tr>
-                                                    <th>Kelas</th>
-                                                    <th>Gaussian</th>
-                                                    <th>Posterior</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                @foreach ($item->nb_detail as $detail)
-                                                <tr>
-                                                    <td>{{ $detail['class'] }}</td>
-                                                    <td>{{ number_format((float) $detail['gaussian'], 8) }}</td>
-                                                    <td>{{ number_format((float) $detail['posterior_percent'], 4) }}%</td>
-                                                </tr>
-                                                @endforeach
-                                            </tbody>
-                                        </table>
-                                    </details>
+                                    <button type="button"
+                                            class="btn btn-outline-info btn-sm btn-nb-detail"
+                                            data-toggle="modal"
+                                            data-target="#nbDetailModal"
+                                            data-wilayah="{{ $item->wilayah }}"
+                                            data-aqi="{{ round($item->aqi) }}"
+                                            data-class="{{ $item->nb_class }}"
+                                            data-probability="{{ $item->nb_probability !== null ? number_format((float) $item->nb_probability, 4, '.', '') : '' }}"
+                                            data-detail="{{ json_encode($item->nb_detail) }}">
+                                        <i class="mdi mdi-eye"></i> Detail
+                                    </button>
                                     @else
                                     -
                                     @endif
@@ -151,7 +134,108 @@
                     </table>
                 </div>
               </div>
+</div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="nbDetailModal" tabindex="-1" role="dialog" aria-labelledby="nbDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="nbDetailModalLabel">Detail Perhitungan Naive Bayes</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <h6 class="mb-1" id="nb-detail-wilayah"></h6>
+                        <small class="text-muted">X (rata-rata median): <span id="nb-detail-x"></span></small>
+                        <div class="mt-2">
+                            <span class="badge badge-info p-2" id="nb-detail-class"></span>
+                            <span class="badge badge-success p-2" id="nb-detail-prob"></span>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm table-bordered mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Kelas</th>
+                                    <th>Keterangan</th>
+                                    <th>Prior</th>
+                                    <th>Mean</th>
+                                    <th>Std. Dev</th>
+                                    <th>Gaussian</th>
+                                    <th>Posterior</th>
+                                </tr>
+                            </thead>
+                            <tbody id="nb-detail-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                </div>
             </div>
         </div>
-      </div>
+    </div>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        const modalElement = document.getElementById('nbDetailModal');
+        if (!modalElement) return;
+
+        function numberText(value, digits) {
+          if (value === null || value === undefined || value === '') return '-';
+          return Number(value).toFixed(digits);
+        }
+
+        function percentText(value, digits) {
+          if (value === null || value === undefined || value === '') return '-';
+          return (Number(value) * 100).toFixed(digits) + '%';
+        }
+
+        function addCell(row, text, className) {
+          const cell = document.createElement('td');
+          cell.textContent = text;
+          if (className) cell.className = className;
+          row.appendChild(cell);
+        }
+
+        document.querySelectorAll('.btn-nb-detail').forEach(function (button) {
+          button.addEventListener('click', function () {
+            const detail = JSON.parse(button.dataset.detail || '[]');
+            const predictedClass = button.dataset.class || '';
+
+            document.getElementById('nb-detail-wilayah').textContent = button.dataset.wilayah || '';
+            document.getElementById('nb-detail-x').textContent = button.dataset.aqi || '-';
+            document.getElementById('nb-detail-class').textContent = predictedClass || '-';
+            document.getElementById('nb-detail-prob').textContent = button.dataset.probability
+              ? 'Probabilitas ' + button.dataset.probability + '%'
+              : '-';
+
+            const body = document.getElementById('nb-detail-body');
+            body.innerHTML = '';
+
+            detail.forEach(function (item) {
+              const row = document.createElement('tr');
+              if (item.class === predictedClass) {
+                row.className = 'table-success';
+              }
+
+              addCell(row, item.class || '-');
+              addCell(row, item.keterangan || '-');
+              addCell(row, percentText(item.prior, 2));
+              addCell(row, numberText(item.mean, 4));
+              addCell(row, numberText(item.stddev, 4));
+              addCell(row, item.gaussian !== null && item.gaussian !== undefined ? Number(item.gaussian).toExponential(6) : '-');
+              addCell(row, numberText(item.posterior_percent, 4) + '%');
+              body.appendChild(row);
+            });
+
+            $(modalElement).modal('show');
+          });
+        });
+      });
+    </script>
 @endsection
