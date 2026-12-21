@@ -8,8 +8,9 @@
 
             // Lakukan request ke API untuk mendapatkan data
             $.ajax({
-                url: "http://127.0.0.1:8000/getPerhitungan",
+                url: "/getPerhitungan",
                 method: "GET",
+                cache: false,
                 success: function (response) {
                     // Ubah label dan datasheet berdasarkan data dari API
                     var labels = response.map(function (data) {
@@ -19,6 +20,9 @@
                     var datasheet = response.map(function (data) {
                         return Math.round(data.aqi);
                     });
+
+                    var maxAqi = datasheet.length ? Math.max.apply(null, datasheet) : 0;
+                    var yMax = Math.max(100, Math.ceil(maxAqi / 100) * 100);
 
                     var AudienceChart = new Chart(AudienceChartCanvas, {
                         type: "bar",
@@ -56,8 +60,8 @@
                                         ticks: {
                                             display: true,
                                             min: 0,
-                                            max: 400,
-                                            stepSize: 100,
+                                            max: yMax,
+                                            stepSize: 50,
                                             fontColor: "#b1b0b0",
                                             fontSize: 10,
                                             padding: 10,
@@ -70,7 +74,10 @@
                                         ticks: {
                                             beginAtZero: true,
                                             fontColor: "#b1b0b0",
-                                            fontSize: 10,
+                                            fontSize: 9,
+                                            autoSkip: false,
+                                            maxRotation: 90,
+                                            minRotation: 60,
                                         },
                                         gridLines: {
                                             color: "rgba(0, 0, 0, 0)",

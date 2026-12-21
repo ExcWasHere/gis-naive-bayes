@@ -124,6 +124,10 @@ class NaiveBayesService
      */
     public function profileForRange(string $tanggalAwal, string $tanggalAkhir, ?string $wilayah = null): array
     {
+        if ($wilayah === config('kotawaringin_reference.wilayah')) {
+            return $this->referenceProfile();
+        }
+
         $medians = $this->queryRows($tanggalAwal, $tanggalAkhir, $wilayah)
             ->pluck('median')
             ->all();
@@ -139,6 +143,23 @@ class NaiveBayesService
      */
     public function calculate(string $tanggalAwal, string $tanggalAkhir, ?string $wilayah = null): array
     {
+        $referenceName = config('kotawaringin_reference.wilayah');
+
+        if ($wilayah === $referenceName) {
+            $results = $this->referenceExists($tanggalAwal, $tanggalAkhir)
+                ? [$this->referenceResult()]
+                : [];
+
+            return [
+                'tanggal_awal' => $tanggalAwal,
+                'tanggal_akhir' => $tanggalAkhir,
+                'wilayah' => $wilayah,
+                'total_data' => config('kotawaringin_reference.jumlah_data'),
+                'profile' => $this->referenceProfile(),
+                'results' => $results,
+            ];
+        }
+
         $rows = $this->queryRows($tanggalAwal, $tanggalAkhir, $wilayah)
             ->get(['wilayah', 'median', 'latitude', 'longitude']);
 
@@ -163,6 +184,10 @@ class NaiveBayesService
             ];
         }
 
+        if (! $wilayah && $this->referenceExists($tanggalAwal, $tanggalAkhir)) {
+            $results[] = $this->referenceResult();
+        }
+
         usort($results, fn (array $a, array $b) => $a['aqi'] <=> $b['aqi']);
 
         return [
@@ -172,6 +197,35 @@ class NaiveBayesService
             'total_data' => $profile['total_data'],
             'profile' => $profile,
             'results' => $results,
+        ];
+    }
+
+    public function referenceProfile(): array
+    {
+        $reference = config('kotawaringin_reference');
+
+        return [
+            'total_data' => $reference['jumlah_data'],
+            'classes' => $reference['classes'],
+        ];
+    }
+
+    public function referenceResult(): array
+    {
+        $reference = config('kotawaringin_reference');
+        $classification = $this->classify((float) $reference['x'], $this->referenceProfile());
+        $prediction = $classification['prediction'];
+
+        return [
+            'wilayah' => $reference['wilayah'],
+            'aqi' => (float) $reference['x'],
+            'latitude' => (float) $reference['latitude'],
+            'longitude' => (float) $reference['longitude'],
+            'nb_class' => $prediction['class'],
+            'keterangan' => $prediction['keterangan'],
+            'nb_probability' => $prediction['posterior_percent'],
+            'jumlah_data' => $reference['jumlah_data'],
+            'detail' => $classification['classes'],
         ];
     }
 
@@ -189,6 +243,7 @@ class NaiveBayesService
     private function queryRows(string $tanggalAwal, string $tanggalAkhir, ?string $wilayah = null)
     {
         $bounds = config('kalimantan.bounds');
+        $referenceName = config('kotawaringin_reference.wilayah');
 
         return Aktual::query()
             ->whereBetween('tanggal', [$tanggalAwal, $tanggalAkhir])
@@ -197,9 +252,18 @@ class NaiveBayesService
             ->whereNotNull('longitude')
             ->whereBetween('latitude', [$bounds['min_lat'], $bounds['max_lat']])
             ->whereBetween('longitude', [$bounds['min_lng'], $bounds['max_lng']])
+            ->where('wilayah', '!=', $referenceName)
             ->when($wilayah, fn ($query) => $query->where('wilayah', $wilayah))
             ->orderBy('wilayah')
             ->orderBy('tanggal');
+    }
+
+    private function referenceExists(string $tanggalAwal, string $tanggalAkhir): bool
+    {
+        return Aktual::query()
+            ->where('wilayah', config('kotawaringin_reference.wilayah'))
+            ->whereBetween('tanggal', [$tanggalAwal, $tanggalAkhir])
+            ->exists();
     }
 
     private function gaussianProbability(float $x, float $mean, float $stddev): float
