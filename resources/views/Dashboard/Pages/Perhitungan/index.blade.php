@@ -115,8 +115,6 @@
                                     @if ($item->nb_detail)
                                     <button type="button"
                                             class="btn btn-outline-info btn-sm btn-nb-detail"
-                                            data-toggle="modal"
-                                            data-target="#nbDetailModal"
                                             data-wilayah="{{ $item->wilayah }}"
                                             data-aqi="{{ round($item->aqi) }}"
                                             data-class="{{ $item->nb_class }}"
@@ -143,7 +141,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="nbDetailModalLabel">Detail Perhitungan Naive Bayes</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                    <button type="button" class="close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Tutup">
                         <span aria-hidden="true">&times;</span>
                     </button>
                 </div>
@@ -174,7 +172,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Tutup</button>
                 </div>
             </div>
         </div>
@@ -202,39 +200,76 @@
           row.appendChild(cell);
         }
 
-        document.querySelectorAll('.btn-nb-detail').forEach(function (button) {
-          button.addEventListener('click', function () {
-            const detail = JSON.parse(button.dataset.detail || '[]');
-            const predictedClass = button.dataset.class || '';
+        let modalInstance = null;
 
-            document.getElementById('nb-detail-wilayah').textContent = button.dataset.wilayah || '';
-            document.getElementById('nb-detail-x').textContent = button.dataset.aqi || '-';
-            document.getElementById('nb-detail-class').textContent = predictedClass || '-';
-            document.getElementById('nb-detail-prob').textContent = button.dataset.probability
-              ? 'Probabilitas ' + button.dataset.probability + '%'
-              : '-';
+        function showDetailModal() {
+          if (window.bootstrap && bootstrap.Modal) {
+            if (!modalInstance) {
+              modalInstance = new bootstrap.Modal(modalElement);
+            }
+            modalInstance.show();
+            return;
+          }
 
-            const body = document.getElementById('nb-detail-body');
-            body.innerHTML = '';
-
-            detail.forEach(function (item) {
-              const row = document.createElement('tr');
-              if (item.class === predictedClass) {
-                row.className = 'table-success';
-              }
-
-              addCell(row, item.class || '-');
-              addCell(row, item.keterangan || '-');
-              addCell(row, percentText(item.prior, 2));
-              addCell(row, numberText(item.mean, 4));
-              addCell(row, numberText(item.stddev, 4));
-              addCell(row, item.gaussian !== null && item.gaussian !== undefined ? Number(item.gaussian).toExponential(6) : '-');
-              addCell(row, numberText(item.posterior_percent, 4) + '%');
-              body.appendChild(row);
-            });
-
+          if (window.jQuery && $.fn.modal) {
             $(modalElement).modal('show');
+          }
+        }
+
+        document.addEventListener('click', function (event) {
+          if (!event.target.closest('[data-dismiss="modal"], [data-bs-dismiss="modal"]')) {
+            return;
+          }
+
+          if (modalInstance) {
+            modalInstance.hide();
+          } else if (window.jQuery && $.fn.modal) {
+            $(modalElement).modal('hide');
+          }
+        });
+
+        document.addEventListener('click', function (event) {
+          const button = event.target.closest('.btn-nb-detail');
+          if (!button) return;
+
+          let detail;
+
+          try {
+            detail = JSON.parse(button.dataset.detail || '[]');
+          } catch (error) {
+            console.error('Detail Naive Bayes tidak valid:', error);
+            return;
+          }
+
+          const predictedClass = button.dataset.class || '';
+
+          document.getElementById('nb-detail-wilayah').textContent = button.dataset.wilayah || '';
+          document.getElementById('nb-detail-x').textContent = button.dataset.aqi || '-';
+          document.getElementById('nb-detail-class').textContent = predictedClass || '-';
+          document.getElementById('nb-detail-prob').textContent = button.dataset.probability
+            ? 'Probabilitas ' + button.dataset.probability + '%'
+            : '-';
+
+          const body = document.getElementById('nb-detail-body');
+          body.innerHTML = '';
+
+          detail.forEach(function (item) {
+            const row = document.createElement('tr');
+            if (item.class === predictedClass) {
+              row.className = 'table-success';
+            }
+
+            addCell(row, item.class || '-');
+            addCell(row, item.keterangan || '-');
+            addCell(row, percentText(item.prior, 2));
+            addCell(row, numberText(item.mean, 4));
+            addCell(row, numberText(item.stddev, 4));
+            addCell(row, item.gaussian !== null && item.gaussian !== undefined ? Number(item.gaussian).toExponential(6) : '-');
+            addCell(row, numberText(item.posterior_percent, 4) + '%');
+            body.appendChild(row);
           });
+
+          showDetailModal();
         });
       });
     </script>
