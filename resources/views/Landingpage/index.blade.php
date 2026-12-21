@@ -30,6 +30,41 @@
         color: white;
         padding: 20px 0;
     }
+    .wilayah-options {
+        position: absolute;
+        z-index: 1050;
+        left: 0;
+        right: 0;
+        top: 100%;
+        background: #fff;
+        border: 1px solid #ced4da;
+        border-radius: .25rem;
+        max-height: 240px;
+        overflow-y: auto;
+        display: none;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .12);
+    }
+    .wilayah-options.show {
+        display: block;
+    }
+    .wilayah-option {
+        display: block;
+        width: 100%;
+        padding: .45rem .75rem;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        font-size: .9rem;
+    }
+    .wilayah-option:hover,
+    .wilayah-option.active {
+        background: #eef6ff;
+    }
+    .wilayah-empty {
+        padding: .45rem .75rem;
+        color: #6c757d;
+        font-size: .9rem;
+    }
 </style>
 </head>
 <body>
@@ -73,13 +108,25 @@
                         </div>
                         <div class="form-group col-md-3">
                             <label for="wilayah-search">Wilayah (opsional)</label>
-                            <input type="text" class="form-control mb-1" id="wilayah-search" placeholder="Cari wilayah..." autocomplete="off">
-                            <select class="form-control" id="wilayah" name="wilayah">
-                                <option value="">Semua Wilayah</option>
-                                @foreach ($wilayahOptions as $option)
-                                    <option value="{{ $option }}" @selected($wilayah === $option)>{{ $option }}</option>
-                                @endforeach
-                            </select>
+                            <div class="position-relative wilayah-combobox">
+                                <input type="text"
+                                       class="form-control"
+                                       id="wilayah-search"
+                                       value="{{ $wilayah }}"
+                                       placeholder="Semua Wilayah"
+                                       autocomplete="off"
+                                       role="combobox"
+                                       aria-expanded="false"
+                                       aria-controls="wilayah-options">
+                                <input type="hidden" name="wilayah" id="wilayah" value="{{ $wilayah }}">
+                                <div class="wilayah-options" id="wilayah-options" role="listbox">
+                                    <button type="button" class="wilayah-option {{ ! $wilayah ? 'active' : '' }}" data-value="">Semua Wilayah</button>
+                                    @foreach ($wilayahOptions as $option)
+                                        <button type="button" class="wilayah-option {{ $wilayah === $option ? 'active' : '' }}" data-value="{{ $option }}">{{ $option }}</button>
+                                    @endforeach
+                                    <div class="wilayah-empty" id="wilayah-empty" style="display: none;">Wilayah tidak ditemukan</div>
+                                </div>
+                            </div>
                         </div>
                         <div class="form-group col-md-3">
                             <button type="submit" class="btn btn-primary btn-block">Lihat Polusi</button>
@@ -231,34 +278,99 @@
     <script src="{{ asset('js/main-map.js') }}?v={{ filemtime(public_path('js/main-map.js')) }}"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function () {
-        const wilayahSelect = document.getElementById('wilayah');
-        const wilayahSearch = document.getElementById('wilayah-search');
+        const search = document.getElementById('wilayah-search');
+        const hidden = document.getElementById('wilayah');
+        const combo = document.querySelector('.wilayah-combobox');
+        const menu = document.getElementById('wilayah-options');
+        const empty = document.getElementById('wilayah-empty');
 
-        if (!wilayahSelect || !wilayahSearch) return;
+        if (!search || !hidden || !combo || !menu) return;
 
-        const options = Array.from(wilayahSelect.options).map(function (option) {
-          return { value: option.value, text: option.textContent };
+        const options = Array.from(menu.querySelectorAll('.wilayah-option'));
+        const placeholder = 'Semua Wilayah';
+        let selectedText = hidden.value || placeholder;
+
+        function showMenu() {
+          menu.classList.add('show');
+          search.setAttribute('aria-expanded', 'true');
+        }
+
+        function hideMenu() {
+          menu.classList.remove('show');
+          search.setAttribute('aria-expanded', 'false');
+        }
+
+        function markActive(value) {
+          options.forEach(function (option) {
+            option.classList.toggle('active', option.dataset.value === value);
+          });
+        }
+
+        function selectOption(option) {
+          hidden.value = option.dataset.value || '';
+          search.value = hidden.value ? option.textContent : '';
+          selectedText = hidden.value ? option.textContent : placeholder;
+          markActive(hidden.value);
+          hideMenu();
+        }
+
+        function filterOptions(term) {
+          let visible = 0;
+
+          options.forEach(function (option) {
+            const match = !term || option.textContent.toLowerCase().includes(term);
+            option.style.display = match ? 'block' : 'none';
+            if (match) visible++;
+          });
+
+          if (empty) empty.style.display = visible ? 'none' : 'block';
+        }
+
+        search.addEventListener('focus', function () {
+          search.select();
+          filterOptions('');
+          showMenu();
         });
 
-        wilayahSearch.addEventListener('input', function () {
-          const term = this.value.toLowerCase().trim();
-          const currentValue = wilayahSelect.value;
+        search.addEventListener('click', function (event) {
+          event.stopPropagation();
+          filterOptions(search.value === selectedText ? '' : search.value.toLowerCase().trim());
+          showMenu();
+        });
 
-          wilayahSelect.innerHTML = '';
+        search.addEventListener('input', function () {
+          hidden.value = '';
+          markActive('');
+          filterOptions(this.value.toLowerCase().trim());
+          showMenu();
+        });
 
-          options
-            .filter(function (option) {
-              return option.value === '' || !term || option.text.toLowerCase().includes(term);
-            })
-            .forEach(function (option) {
-              const element = document.createElement('option');
-              element.value = option.value;
-              element.textContent = option.text;
-              wilayahSelect.appendChild(element);
-            });
+        options.forEach(function (option) {
+          option.addEventListener('mousedown', function (event) {
+            event.preventDefault();
+            selectOption(option);
+          });
+        });
 
-          if (options.some(function (option) { return option.value === currentValue; })) {
-            wilayahSelect.value = currentValue;
+        search.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape') {
+            hideMenu();
+            search.blur();
+          }
+        });
+
+        search.addEventListener('blur', function () {
+          window.setTimeout(function () {
+            if (combo.contains(document.activeElement)) return;
+            search.value = hidden.value ? selectedText : '';
+            hideMenu();
+          }, 120);
+        });
+
+        document.addEventListener('click', function (event) {
+          if (!combo.contains(event.target)) {
+            search.value = hidden.value ? selectedText : '';
+            hideMenu();
           }
         });
       });
