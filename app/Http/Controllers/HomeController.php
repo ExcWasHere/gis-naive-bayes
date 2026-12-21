@@ -2,17 +2,82 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Aktual;
 use App\Models\Perhitungan;
+use App\Services\NaiveBayesService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class HomeController extends Controller
 {
 
 
-    public function indexLandingPage(){
-        $data = Perhitungan::orderBy('aqi')->get();
+    public function indexLandingPage(Request $request, NaiveBayesService $naiveBayes)
+    {
+        $awal = $request->query('awal');
+        $akhir = $request->query('akhir');
+        $wilayah = $request->query('wilayah');
+        $error = null;
+        $profile = null;
+        $period = null;
 
-        return view('Landingpage.index', compact('data'));
+        $wilayahOptions = Aktual::query()
+            ->whereNotNull('wilayah')
+            ->distinct()
+            ->orderBy('wilayah')
+            ->pluck('wilayah');
+
+        if ($awal || $akhir) {
+            $validator = Validator::make(
+                ['awal' => $awal, 'akhir' => $akhir],
+                [
+                    'awal' => 'required|date',
+                    'akhir' => 'required|date|after_or_equal:awal',
+                ]
+            );
+
+            if ($validator->fails()) {
+                $error = $validator->errors()->first();
+                $data = Perhitungan::orderBy('aqi')->get();
+            } else {
+                $calculation = $naiveBayes->calculate($awal, $akhir, $wilayah ?: null);
+
+                $data = collect($calculation['results'])->map(fn (array $row) => (object) $row);
+                $profile = $calculation['profile'];
+                $period = (object) [
+                    'tanggal_awal' => $awal,
+                    'tanggal_akhir' => $akhir,
+                ];
+
+                if ($data->isEmpty()) {
+                    $error = 'Tidak ada data aktual valid pada rentang tanggal tersebut.';
+                }
+            }
+        } elseif ($wilayah) {
+            $data = Perhitungan::where('wilayah', $wilayah)->orderBy('aqi')->get();
+        } else {
+            $data = Perhitungan::orderBy('aqi')->get();
+        }
+
+        $mapQuery = array_filter([
+            'awal' => $awal,
+            'akhir' => $akhir,
+            'wilayah' => $wilayah,
+        ], fn ($value) => $value !== null && $value !== '');
+
+        $mapUrl = '/getMap'.($mapQuery ? '?'.http_build_query($mapQuery) : '');
+
+        return view('Landingpage.index', compact(
+            'data',
+            'wilayahOptions',
+            'awal',
+            'akhir',
+            'wilayah',
+            'error',
+            'profile',
+            'period',
+            'mapUrl'
+        ));
     }
 
     /**

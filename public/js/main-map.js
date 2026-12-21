@@ -29,7 +29,7 @@
 
     map.on("click", onMapClick);
 
-    var url = "/getMap";
+    var url = window.mapDataUrl || "/getMap";
 
     $.ajax({
         url: url,

@@ -13,10 +13,22 @@ class Perhitungan extends Model
 
     protected $fillable = [
         'wilayah',
+        'tanggal_awal',
+        'tanggal_akhir',
         'aqi',
         'latitude',
         'longitude',
         'keterangan',
+        'nb_class',
+        'nb_probability',
+        'jumlah_data',
+        'nb_detail',
+    ];
+
+    protected $casts = [
+        'tanggal_awal' => 'date',
+        'tanggal_akhir' => 'date',
+        'nb_detail' => 'array',
     ];
 
 }
