@@ -19,6 +19,7 @@
     }).addTo(map);
 
     var popup = L.popup();
+    var markerLayer = L.layerGroup().addTo(map);
 
     function onMapClick(e) {
         popup
@@ -34,13 +35,10 @@
     $.ajax({
         url: url,
         method: "GET",
+        cache: false,
         success: function (response) {
-            // Hapus marker yang telah ditambahkan sebelumnya
-            map.eachLayer(function (layer) {
-                if (layer instanceof L.Marker) {
-                    map.removeLayer(layer);
-                }
-            });
+            // Hapus marker/circle yang telah ditambahkan sebelumnya
+            markerLayer.clearLayers();
 
             // Iterasi melalui setiap data marker
             response.forEach(function (markerData) {
@@ -53,7 +51,7 @@
                 }
 
                 // Buat marker pada peta
-                var marker = L.marker([latitude, longitude]).addTo(map);
+                var marker = L.marker([latitude, longitude]).addTo(markerLayer);
 
                 let colors;
 
@@ -75,7 +73,7 @@
                     fillColor: colors,
                     fillOpacity: 0.5,
                     radius: 800,
-                }).addTo(map);
+                }).addTo(markerLayer);
 
                 // Buat popup content untuk marker
                 var popupContent = markerData.popupContent;

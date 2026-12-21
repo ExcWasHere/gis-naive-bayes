@@ -157,9 +157,9 @@
   <!-- plugin js for this page -->
   <!-- End plugin js for this page -->
   <!-- Custom js for this page-->
-  <script src={{ asset('js/dashboard.js') }}></script>
+  <script src="{{ asset('js/dashboard.js') }}?v={{ filemtime(public_path('js/dashboard.js')) }}"></script>
   <!-- End custom js for this page-->
-  <script src={{ asset('js/main-map.js') }}></script>
+  <script src="{{ asset('js/main-map.js') }}?v={{ filemtime(public_path('js/main-map.js')) }}"></script>
 
   <script src={{ asset('js/jquery-3.7.1.js') }}></script>
 

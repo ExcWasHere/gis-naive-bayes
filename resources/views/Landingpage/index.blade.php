@@ -72,7 +72,8 @@
                             <input type="date" class="form-control" id="akhir" name="akhir" value="{{ $akhir }}" required>
                         </div>
                         <div class="form-group col-md-3">
-                            <label for="wilayah">Wilayah (opsional)</label>
+                            <label for="wilayah-search">Wilayah (opsional)</label>
+                            <input type="text" class="form-control mb-1" id="wilayah-search" placeholder="Cari wilayah..." autocomplete="off">
                             <select class="form-control" id="wilayah" name="wilayah">
                                 <option value="">Semua Wilayah</option>
                                 @foreach ($wilayahOptions as $option)
@@ -227,7 +228,41 @@
     <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.9.2/dist/umd/popper.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
     <script>window.mapDataUrl = @json($mapUrl);</script>
-    <script src={{ asset('js/main-map.js') }}></script>
+    <script src="{{ asset('js/main-map.js') }}?v={{ filemtime(public_path('js/main-map.js')) }}"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        const wilayahSelect = document.getElementById('wilayah');
+        const wilayahSearch = document.getElementById('wilayah-search');
+
+        if (!wilayahSelect || !wilayahSearch) return;
+
+        const options = Array.from(wilayahSelect.options).map(function (option) {
+          return { value: option.value, text: option.textContent };
+        });
+
+        wilayahSearch.addEventListener('input', function () {
+          const term = this.value.toLowerCase().trim();
+          const currentValue = wilayahSelect.value;
+
+          wilayahSelect.innerHTML = '';
+
+          options
+            .filter(function (option) {
+              return option.value === '' || !term || option.text.toLowerCase().includes(term);
+            })
+            .forEach(function (option) {
+              const element = document.createElement('option');
+              element.value = option.value;
+              element.textContent = option.text;
+              wilayahSelect.appendChild(element);
+            });
+
+          if (options.some(function (option) { return option.value === currentValue; })) {
+            wilayahSelect.value = currentValue;
+          }
+        });
+      });
+    </script>
     <script>
       document.addEventListener('DOMContentLoaded', function () {
         const table = document.getElementById('landing-ranking-table');
